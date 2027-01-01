@@ -6,7 +6,7 @@ const MAX_ENTRIES = 20
 export interface ExportHistoryEntry {
   id: string
   title: string
-  format: 'pdf' | 'html'
+  format: 'pdf' | 'html' | 'png' | 'csv' | 'md' | 'docx'
   templateId: string
   at: string
 }

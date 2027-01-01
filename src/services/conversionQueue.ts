@@ -1,23 +1,33 @@
 import { persistJson, readJson } from './persist'
+import type { ConvertSource, ConvertTarget } from './convert/types'
 
-export type ConversionKind = 'pdf' | 'html'
+export type ConversionKind = 'pdf' | 'html' | 'convert'
 
 export type ConversionStatus = 'queued' | 'converting' | 'complete' | 'failed'
+
+export type ConversionSource = 'studio' | ConvertSource
+
+export type ConversionTarget = ConvertTarget | 'html'
 
 export interface ConversionJob {
   id: string
   title: string
   filename: string
   kind: ConversionKind
-  html: string
+  html?: string
   templateId: string
   status: ConversionStatus
   error?: string
+  source?: ConversionSource
+  target?: ConversionTarget
+  fileBase64?: string
+  downloadName?: string
   createdAt: string
   updatedAt: string
 }
 
 const STORAGE_KEY = 'document-studio-conversion-queue'
+const MAX_STORED_BASE64 = 200_000
 
 type Listener = (jobs: ConversionJob[]) => void
 
@@ -32,6 +42,14 @@ function writeJobs(jobs: ConversionJob[]): ConversionJob[] {
   persistJson(STORAGE_KEY, jobs)
   listeners.forEach((fn) => fn(jobs))
   return jobs
+}
+
+function compactJob(job: ConversionJob): ConversionJob {
+  const fileBase64 =
+    job.status === 'queued' || job.status === 'converting' ? job.fileBase64 : undefined
+  const html =
+    job.status === 'queued' || job.status === 'converting' ? job.html : undefined
+  return { ...job, fileBase64, html }
 }
 
 export function listConversionJobs(): ConversionJob[] {
@@ -52,20 +70,25 @@ export function enqueueConversion(
   job: Omit<ConversionJob, 'id' | 'status' | 'createdAt' | 'updatedAt' | 'error'>,
 ): ConversionJob {
   const now = new Date().toISOString()
+  const fileBase64 =
+    job.fileBase64 && job.fileBase64.length > MAX_STORED_BASE64
+      ? job.fileBase64
+      : job.fileBase64
   const entry: ConversionJob = {
     ...job,
+    fileBase64,
     id: crypto.randomUUID(),
     status: 'queued',
     createdAt: now,
     updatedAt: now,
   }
-  writeJobs([entry, ...readJobs()])
+  writeJobs([entry, ...readJobs()].map(compactJob).map((j) => (j.id === entry.id ? entry : j)))
   return entry
 }
 
 export function patchConversionJob(
   id: string,
-  patch: Partial<Pick<ConversionJob, 'status' | 'error'>>,
+  patch: Partial<Pick<ConversionJob, 'status' | 'error' | 'fileBase64' | 'html' | 'downloadName'>>,
 ): ConversionJob | undefined {
   const jobs = readJobs()
   const index = jobs.findIndex((j) => j.id === id)
@@ -74,6 +97,11 @@ export function patchConversionJob(
     ...jobs[index],
     ...patch,
     updatedAt: new Date().toISOString(),
+  }
+  const done = next.status === 'complete' || next.status === 'failed'
+  if (done) {
+    next.fileBase64 = undefined
+    next.html = undefined
   }
   jobs[index] = next
   writeJobs(jobs)
@@ -98,9 +126,10 @@ export function resetStuckConversions(): void {
 }
 
 export function nextQueuedJob(): ConversionJob | undefined {
-  const converting = readJobs().find((j) => j.status === 'converting')
-  if (converting) return undefined
-  return readJobs()
-    .filter((j) => j.status === 'queued')
-    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())[0]
+  const jobs = readJobs()
+  if (jobs.some((j) => j.status === 'converting')) return undefined
+  for (let i = jobs.length - 1; i >= 0; i--) {
+    if (jobs[i].status === 'queued') return jobs[i]
+  }
+  return undefined
 }

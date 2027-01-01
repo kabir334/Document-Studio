@@ -28,10 +28,14 @@ export async function exportPdfFromHtml(html: string, filename: string): Promise
 }
 
 export function triggerDownload(blob: Blob, filename: string): void {
+  downloadBlob(blob, filename.endsWith('.pdf') ? filename : `${filename}.pdf`)
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = filename.endsWith('.pdf') ? filename : `${filename}.pdf`
+  link.download = filename
   document.body.appendChild(link)
   link.click()
   link.remove()

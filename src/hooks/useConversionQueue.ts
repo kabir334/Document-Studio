@@ -9,12 +9,14 @@ import {
   type ConversionJob,
 } from '../services/conversionQueue'
 import { recordExport } from '../services/exportHistory'
-import { downloadHtmlFile, triggerDownload } from '../services/exportPdf'
+import { downloadBlob, downloadHtmlFile, triggerDownload } from '../services/exportPdf'
+import type { ConvertFetchResponse } from '../workers/convertFetch.worker'
 import type { PdfFetchResponse } from '../workers/pdfFetch.worker'
 
 export function useConversionQueueProcessor() {
   const [jobs, setJobs] = useState<ConversionJob[]>(() => listConversionJobs())
-  const workerRef = useRef<Worker | null>(null)
+  const pdfWorkerRef = useRef<Worker | null>(null)
+  const convertWorkerRef = useRef<Worker | null>(null)
   const busyRef = useRef(false)
 
   useEffect(() => resetStuckConversions(), [])
@@ -22,11 +24,16 @@ export function useConversionQueueProcessor() {
   useEffect(() => subscribeConversionQueue(setJobs), [])
 
   useEffect(() => {
-    const worker = new Worker(new URL('../workers/pdfFetch.worker.ts', import.meta.url), {
+    const pdfWorker = new Worker(new URL('../workers/pdfFetch.worker.ts', import.meta.url), {
       type: 'module',
     })
-    workerRef.current = worker
-    worker.onmessage = (event: MessageEvent<PdfFetchResponse>) => {
+    const convertWorker = new Worker(new URL('../workers/convertFetch.worker.ts', import.meta.url), {
+      type: 'module',
+    })
+    pdfWorkerRef.current = pdfWorker
+    convertWorkerRef.current = convertWorker
+
+    pdfWorker.onmessage = (event: MessageEvent<PdfFetchResponse>) => {
       busyRef.current = false
       const result = event.data
       if (result.ok) {
@@ -42,13 +49,40 @@ export function useConversionQueueProcessor() {
         toast.error(job ? `${job.title} failed: ${result.error}` : result.error)
       }
     }
-    worker.onerror = () => {
+    pdfWorker.onerror = () => {
       busyRef.current = false
       toast.error('Conversion worker failed')
     }
+
+    convertWorker.onmessage = (event: MessageEvent<ConvertFetchResponse>) => {
+      busyRef.current = false
+      const result = event.data
+      if (result.ok) {
+        downloadBlob(new Blob([result.buffer], { type: result.mime }), result.filename)
+        const job = patchConversionJob(result.id, {
+          status: 'complete',
+          downloadName: result.filename,
+        })
+        if (job) {
+          const format = job.target && job.target !== 'html' ? job.target : 'pdf'
+          recordExport({ title: job.title, format, templateId: job.templateId })
+          toast.success(`${job.title} ${String(job.target ?? 'file').toUpperCase()} is ready`)
+        }
+      } else {
+        const job = patchConversionJob(result.id, { status: 'failed', error: result.error })
+        toast.error(job ? `${job.title} failed: ${result.error}` : result.error)
+      }
+    }
+    convertWorker.onerror = () => {
+      busyRef.current = false
+      toast.error('Convert worker failed')
+    }
+
     return () => {
-      worker.terminate()
-      workerRef.current = null
+      pdfWorker.terminate()
+      convertWorker.terminate()
+      pdfWorkerRef.current = null
+      convertWorkerRef.current = null
     }
   }, [])
 
@@ -61,7 +95,7 @@ export function useConversionQueueProcessor() {
 
     if (next.kind === 'html') {
       try {
-        downloadHtmlFile(next.html, next.filename)
+        downloadHtmlFile(next.html ?? '', next.filename)
         patchConversionJob(next.id, { status: 'complete' })
         recordExport({ title: next.title, format: 'html', templateId: next.templateId })
         toast.success(`${next.title} HTML is ready`)
@@ -73,10 +107,30 @@ export function useConversionQueueProcessor() {
       return
     }
 
+    if (next.kind === 'convert') {
+      if (!next.fileBase64 || !next.source || !next.target) {
+        patchConversionJob(next.id, {
+          status: 'failed',
+          error: 'Missing file for conversion. Re-upload and queue again.',
+        })
+        toast.error(`${next.title} failed: missing file`)
+        return
+      }
+      busyRef.current = true
+      convertWorkerRef.current?.postMessage({
+        id: next.id,
+        source: next.source,
+        target: next.target,
+        filename: next.filename,
+        fileBase64: next.fileBase64,
+      })
+      return
+    }
+
     busyRef.current = true
-    workerRef.current?.postMessage({
+    pdfWorkerRef.current?.postMessage({
       id: next.id,
-      html: next.html,
+      html: next.html ?? '',
       filename: next.filename,
     })
   }, [jobs])
