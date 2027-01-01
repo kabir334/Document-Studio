@@ -28,35 +28,7 @@ import {
   collectPlaceholderKeys,
 } from '../services/templatePlaceholders'
 import { slugFilename } from '../templates/helpers'
-
-function ColorField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-}) {
-  return (
-    <label className="flex items-center gap-3 text-sm">
-      <span className="w-28 shrink-0 text-app-muted">{label}</span>
-      <input
-        type="color"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-12 cursor-pointer rounded border border-app bg-transparent"
-      />
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="flex-1 rounded-lg border border-app bg-app-input px-2 py-1.5 font-mono text-xs text-app"
-        maxLength={7}
-      />
-    </label>
-  )
-}
+import { ColorPicker } from '../components/ColorPicker'
 
 const STARTER_BLOCKS: Block[] = [
   { type: 'heading', text: '{{title}}', level: 1 },
@@ -239,27 +211,27 @@ function CustomTemplateEditorForm({
           <div className="rounded-xl border border-app bg-app-card p-4 md:p-5">
             <p className="mb-3 text-sm font-medium text-app">Document colors</p>
             <div className="flex flex-col gap-3">
-              <ColorField
+              <ColorPicker
                 label="Primary"
                 value={colors.primary}
                 onChange={(v) => setColor('primary', v)}
               />
-              <ColorField
+              <ColorPicker
                 label="Table header"
                 value={colors.tableHeader}
                 onChange={(v) => setColor('tableHeader', v)}
               />
-              <ColorField
+              <ColorPicker
                 label="Callout border"
                 value={colors.calloutBorder}
                 onChange={(v) => setColor('calloutBorder', v)}
               />
-              <ColorField
+              <ColorPicker
                 label="Total bar"
                 value={colors.totalBackground}
                 onChange={(v) => setColor('totalBackground', v)}
               />
-              <ColorField
+              <ColorPicker
                 label="Page background"
                 value={colors.pageBackground ?? '#ffffff'}
                 onChange={(v) => setColor('pageBackground', v)}
