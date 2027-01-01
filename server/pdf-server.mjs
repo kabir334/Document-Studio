@@ -1,5 +1,6 @@
 import http from 'node:http'
 import { chromium } from 'playwright'
+import { handleConvert } from './convert.mjs'
 
 const PORT = Number(process.env.PDF_PORT || 5174)
 
@@ -38,6 +39,10 @@ const server = http.createServer(async (req, res) => {
   }
 
   const url = req.url?.split('?')[0] ?? ''
+  if (req.method === 'POST' && (url === '/api/convert' || url === '/convert')) {
+    await handleConvert(req, res, { getBrowser, readBody })
+    return
+  }
   if (req.method !== 'POST' || (url !== '/api/pdf' && url !== '/pdf')) {
     res.writeHead(404, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({ error: 'Not found' }))

@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { handleConvert } from './convert.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DIST_DIR = path.join(__dirname, '..', 'dist')
@@ -114,6 +115,11 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'POST' && (url === '/api/pdf' || url === '/pdf')) {
     await handlePdf(req, res)
+    return
+  }
+
+  if (req.method === 'POST' && (url === '/api/convert' || url === '/convert')) {
+    await handleConvert(req, res, { getBrowser, readBody })
     return
   }
 
