@@ -8,6 +8,7 @@ import {
   NavIconNewDocument,
   NavIconOverview,
   NavIconPreferences,
+  NavIconQueue,
   NavIconTemplates,
 } from './navIcons'
 import { ThemeSelector } from './ThemeSelector'
@@ -30,6 +31,7 @@ const navGroups: NavGroup[] = [
       { label: 'Overview', path: '/', icon: NavIconOverview },
       { label: 'New document', path: '/new', icon: NavIconNewDocument },
       { label: 'My documents', path: '/documents', icon: NavIconDocuments },
+      { label: 'Queue', path: '/queue', icon: NavIconQueue },
     ],
   },
   {

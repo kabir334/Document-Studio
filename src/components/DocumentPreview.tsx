@@ -2,7 +2,8 @@ interface DocumentPreviewProps {
   html: string | null
   onExportPdf: () => void
   onExportHtml: () => void
-  exporting: boolean
+  exporting?: boolean
+  queueing?: boolean
   canExport?: boolean
   issues?: string[]
   exportError?: string | null
@@ -12,7 +13,8 @@ export function DocumentPreview({
   html,
   onExportPdf,
   onExportHtml,
-  exporting,
+  exporting = false,
+  queueing = false,
   canExport = true,
   issues = [],
   exportError,
@@ -28,7 +30,7 @@ export function DocumentPreview({
             disabled={!html || !canExport}
             className="rounded-lg border border-app-dashed px-2.5 py-1.5 text-xs text-app hover:bg-app-hover disabled:opacity-40 sm:px-3 sm:text-sm"
           >
-            Download HTML
+            Queue HTML
           </button>
           <button
             type="button"
@@ -36,7 +38,7 @@ export function DocumentPreview({
             disabled={!html || exporting || !canExport}
             className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:text-sm"
           >
-            {exporting ? 'Exporting…' : 'Export PDF'}
+            {queueing || exporting ? 'Queued…' : 'Queue PDF'}
           </button>
         </div>
       </div>
