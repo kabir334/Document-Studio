@@ -10,14 +10,16 @@ import { useAllTemplates } from '../hooks/useAllTemplates'
 import { parseJson } from '../services/parseJson'
 import { buildDocument } from '../services/buildDocument'
 import { renderHtml } from '../services/renderHtml'
-import { exportPdfFromHtml } from '../services/exportPdf'
-import { downloadHtml } from '../services/exportHtml'
-import { recordExport } from '../services/exportHistory'
+import { enqueueConversion } from '../services/conversionQueue'
+import { toast } from 'sonner'
+import { loadDraftSession, saveDraftSession } from '../services/draftSession'
 import { getDataSource, loadDataFromSource, parseUploadedFile } from '../services/dataSources'
 import { loadPreferences } from '../services/preferences'
 import { saveDocument } from '../services/savedDocuments'
 import { resolveStatus, validateDocument } from '../services/validateDocument'
 import { createBlock, documentTitle } from '../domain/blocks'
+import { ColorPicker } from '../components/ColorPicker'
+import { HEX_COLOR_RE } from '../domain/customTemplate'
 import type { Block, CertificateAccent, DocumentModel, DocumentStatus } from '../domain/document'
 import {
   initHistory,
@@ -64,16 +66,21 @@ export function NewDocument() {
         ? prefs.defaultTemplateId
         : fallbackId
 
-  const [templateId, setTemplateId] = useState(initialId)
-  const [jsonInput, setJsonInput] = useState('')
+  const restoredDraft = !paramTemplate && !paramSource && !state ? loadDraftSession() : null
+  const [templateId, setTemplateId] = useState(restoredDraft?.templateId ?? initialId)
+  const [jsonInput, setJsonInput] = useState(restoredDraft?.jsonInput ?? '')
   const [exporting, setExporting] = useState(false)
   const [saveMessage, setSaveMessage] = useState<string | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
-  const [layoutEdited, setLayoutEdited] = useState(false)
-  const [exported, setExported] = useState(false)
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
+  const [layoutEdited, setLayoutEdited] = useState(Boolean(restoredDraft?.layoutEdited))
+  const [exported, setExported] = useState(Boolean(restoredDraft?.exported))
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(
+    restoredDraft?.document ? 0 : null,
+  )
   const [showJson, setShowJson] = useState(true)
-  const [history, setHistory] = useState<HistoryState<DocumentModel | null>>(initHistory(null))
+  const [history, setHistory] = useState<HistoryState<DocumentModel | null>>(
+    initHistory(restoredDraft?.document ?? null),
+  )
 
   const template = getTemplateById(templateId) ?? allTemplates[0] ?? templates[0]
 
@@ -141,6 +148,18 @@ export function NewDocument() {
   const selectedBlock =
     working && selectedIndex !== null ? working.blocks[selectedIndex] : undefined
 
+  useEffect(() => {
+    if (!jsonInput && !working) return
+    saveDraftSession({
+      templateId,
+      jsonInput,
+      document: working,
+      layoutEdited,
+      exported,
+      status,
+    })
+  }, [templateId, jsonInput, working, layoutEdited, exported, status])
+
   const commit = (next: DocumentModel) => {
     setExported(false)
     setSaveMessage(null)
@@ -172,7 +191,11 @@ export function NewDocument() {
   const handleLoadSample = () => {
     const sample = { ...template.sampleData } as Record<string, unknown>
     if (template.id === 'certificate' && !sample.color) {
-      sample.color = loadPreferences().defaultCertificateAccent
+      const currentPrefs = loadPreferences()
+      sample.color =
+        currentPrefs.defaultCertificateAccent === 'custom' && currentPrefs.defaultCertificateColor
+          ? currentPrefs.defaultCertificateColor
+          : currentPrefs.defaultCertificateAccent
     }
     setJsonInput(JSON.stringify(sample, null, 2))
     setLayoutEdited(false)
@@ -205,40 +228,42 @@ export function NewDocument() {
     setExportError(null)
   }
 
-  const handleExportPdf = async () => {
+  const handleExportPdf = () => {
     if (!working || !html || issues.length > 0) return
-    setExporting(true)
     setExportError(null)
-    try {
-      await exportPdfFromHtml(html, working.filename)
-      setExported(true)
-      recordExport({
-        title: documentTitle(working.blocks, template.name),
-        format: 'pdf',
-        templateId: template.id,
-      })
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'PDF export failed.'
-      setExportError(message)
-    } finally {
-      setExporting(false)
-    }
+    const job = enqueueConversion({
+      title: documentTitle(working.blocks, template.name),
+      filename: working.filename,
+      kind: 'pdf',
+      html,
+      templateId: template.id,
+    })
+    setExported(true)
+    setExporting(true)
+    window.setTimeout(() => setExporting(false), 400)
+    toast.info(`${job.title} added to the PDF queue`)
   }
 
   const handleExportHtml = () => {
     if (!working || !html || issues.length > 0) return
-    downloadHtml(html, working.filename)
-    setExported(true)
-    recordExport({
+    const job = enqueueConversion({
       title: documentTitle(working.blocks, template.name),
-      format: 'html',
+      filename: working.filename,
+      kind: 'html',
+      html,
       templateId: template.id,
     })
+    setExported(true)
+    toast.info(`${job.title} added to the HTML queue`)
   }
 
-  const setCertificateAccent = (accent: CertificateAccent) => {
+  const setCertificateAccent = (accent: CertificateAccent, accentColor?: string) => {
     if (!working || working.theme !== 'certificate') return
-    commit({ ...working, accent })
+    commit({
+      ...working,
+      accent,
+      accentColor: accent === 'custom' ? accentColor : undefined,
+    })
   }
 
   const CERT_ACCENTS: { id: CertificateAccent; label: string; className: string }[] = [
@@ -349,6 +374,12 @@ export function NewDocument() {
             Save draft
           </button>
           <Link
+            to="/queue"
+            className="rounded-lg px-4 py-2 text-sm text-app-muted hover:text-app"
+          >
+            View queue
+          </Link>
+          <Link
             to="/templates"
             className="rounded-lg px-4 py-2 text-sm text-app-muted hover:text-app"
           >
@@ -394,6 +425,17 @@ export function NewDocument() {
                       {accent.label}
                     </button>
                   ))}
+                </div>
+                <div className="mt-3">
+                  <ColorPicker
+                    label="Custom"
+                    value={
+                      working.accentColor && HEX_COLOR_RE.test(working.accentColor)
+                        ? working.accentColor
+                        : prefs.defaultCertificateColor ?? '#1e3a5f'
+                    }
+                    onChange={(hex) => setCertificateAccent('custom', hex)}
+                  />
                 </div>
               </div>
             )}
@@ -455,6 +497,7 @@ export function NewDocument() {
             onExportPdf={handleExportPdf}
             onExportHtml={handleExportHtml}
             exporting={exporting}
+            queueing={exporting}
             canExport={Boolean(html) && issues.length === 0}
             issues={working ? issues : ['Load sample JSON or generate a document first.']}
             exportError={exportError}
