@@ -1,3 +1,5 @@
+import { persistJson } from './persist'
+
 const STORAGE_KEY = 'document-studio-export-history'
 const MAX_ENTRIES = 20
 
@@ -21,7 +23,7 @@ function readAll(): ExportHistoryEntry[] {
 }
 
 function writeAll(entries: ExportHistoryEntry[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.slice(0, MAX_ENTRIES)))
+  persistJson(STORAGE_KEY, entries.slice(0, MAX_ENTRIES))
 }
 
 export function listExportHistory(): ExportHistoryEntry[] {

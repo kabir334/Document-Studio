@@ -1,5 +1,6 @@
 import { parseJson } from './parseJson'
 import { csvToJsonObject, mergeCsvIntoTemplateData, parseCsv } from './csv'
+import { persistJson } from './persist'
 import { getTemplateById } from '../templates'
 
 const STORAGE_KEY = 'document-studio-data-sources'
@@ -27,7 +28,7 @@ function readAll(): StoredDataSource[] {
 }
 
 function writeAll(sources: StoredDataSource[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(sources))
+  persistJson(STORAGE_KEY, sources)
 }
 
 export function listDataSources(): StoredDataSource[] {

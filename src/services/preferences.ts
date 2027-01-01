@@ -1,8 +1,10 @@
 import type { CertificateAccent } from '../domain/document'
+import { persistJson } from './persist'
 
 export interface AppPreferences {
   defaultTemplateId: string
   defaultCertificateAccent: CertificateAccent
+  defaultCertificateColor?: string
   studioName: string
 }
 
@@ -26,5 +28,5 @@ export function loadPreferences(): AppPreferences {
 }
 
 export function savePreferences(prefs: AppPreferences): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs))
+  persistJson(STORAGE_KEY, prefs)
 }

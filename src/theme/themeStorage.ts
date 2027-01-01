@@ -1,3 +1,4 @@
+import { kvSetSync } from '../services/browserStore'
 import type { ThemePreference } from './types'
 
 export const THEME_STORAGE_KEY = 'document-studio-theme'
@@ -15,5 +16,5 @@ export function loadThemePreference(): ThemePreference {
 }
 
 export function saveThemePreference(preference: ThemePreference): void {
-  localStorage.setItem(THEME_STORAGE_KEY, preference)
+  kvSetSync(THEME_STORAGE_KEY, preference)
 }

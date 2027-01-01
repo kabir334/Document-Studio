@@ -1,4 +1,5 @@
 import type { DocumentModel, DocumentStatus } from '../domain/document'
+import { persistJson } from './persist'
 
 const STORAGE_KEY = 'document-studio-saved'
 
@@ -25,7 +26,7 @@ function readAll(): SavedDocument[] {
 }
 
 function writeAll(docs: SavedDocument[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(docs))
+  persistJson(STORAGE_KEY, docs)
 }
 
 export function listSavedDocuments(): SavedDocument[] {

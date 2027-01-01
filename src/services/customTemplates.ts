@@ -13,6 +13,7 @@ import {
   buildSampleData,
   collectPlaceholderKeys,
 } from './templatePlaceholders'
+import { persistJson } from './persist'
 
 const STORAGE_KEY = 'document-studio-custom-templates'
 const MAX_BLOCKS = 50
@@ -29,7 +30,7 @@ function readAll(): CustomTemplateDef[] {
 }
 
 function writeAll(defs: CustomTemplateDef[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(defs))
+  persistJson(STORAGE_KEY, defs)
 }
 
 function isValidStoredDef(def: CustomTemplateDef): boolean {
