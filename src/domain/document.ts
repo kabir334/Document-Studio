@@ -2,7 +2,7 @@ import type { CustomTemplateColors } from './customTemplate'
 
 export type DocumentTheme = 'report' | 'invoice' | 'certificate' | 'proposal' | 'custom'
 
-export type CertificateAccent = 'navy' | 'forest' | 'burgundy' | 'gold'
+export type CertificateAccent = 'navy' | 'forest' | 'burgundy' | 'gold' | 'custom'
 
 export type Block =
   | { type: 'heading'; text: string; level?: 1 | 2 | 3 }
@@ -20,5 +20,6 @@ export interface DocumentModel {
   filename: string
   blocks: Block[]
   accent?: CertificateAccent
+  accentColor?: string
   customColors?: CustomTemplateColors
 }

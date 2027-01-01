@@ -80,4 +80,16 @@ describe('renderHtml', () => {
     const html = renderHtml(built.document)
     expect(html).toContain('--cert-accent:#7f1d1d')
   })
+
+  it('applies custom hex certificate color', () => {
+    const built = buildDocument(certificateTemplate, {
+      ...certificateTemplate.sampleData,
+      color: '#336699',
+    })
+    expect(built.ok).toBe(true)
+    if (!built.ok) return
+    expect(built.document.accent).toBe('custom')
+    const html = renderHtml(built.document)
+    expect(html).toContain('--cert-accent:#336699')
+  })
 })

@@ -188,25 +188,28 @@ function renderBlock(block: Block): string {
   }
 }
 
-const CERT_ACCENT_VARS: Record<CertificateAccent, string> = {
+const CERT_ACCENT_VARS: Record<Exclude<CertificateAccent, 'custom'>, string> = {
   navy: '--cert-accent:#1e3a5f;--cert-bg:#fffef8',
   forest: '--cert-accent:#14532d;--cert-bg:#f0fdf4',
   burgundy: '--cert-accent:#7f1d1d;--cert-bg:#fef2f2',
   gold: '--cert-accent:#92400e;--cert-bg:#fffbeb',
 }
 
-function certFrameStyle(accent?: CertificateAccent): string {
-  const key = accent ?? 'navy'
+function certFrameStyle(accent?: CertificateAccent, accentColor?: string): string {
+  if (accent === 'custom' && accentColor) {
+    return `--cert-accent:${accentColor};--cert-bg:#fffef8`
+  }
+  const key = accent && accent !== 'custom' ? accent : 'navy'
   return CERT_ACCENT_VARS[key]
 }
 
 function wrapBody(document: DocumentModel): string {
-  const { theme, blocks, accent } = document
+  const { theme, blocks, accent, accentColor } = document
   const html = blocks.map(renderBlock).join('\n')
 
   switch (theme) {
     case 'certificate':
-      return `<div class="cert-frame" style="${certFrameStyle(accent)}">${html}</div>`
+      return `<div class="cert-frame" style="${certFrameStyle(accent, accentColor)}">${html}</div>`
     case 'proposal': {
       const h1 = blocks.find((b) => b.type === 'heading' && b.level === 1)
       const sub = blocks.find((b) => b.type === 'paragraph')
