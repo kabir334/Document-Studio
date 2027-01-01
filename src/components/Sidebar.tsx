@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { NavLink } from 'react-router-dom'
 import {
   NavIconComponents,
+  NavIconConvert,
   NavIconDataSources,
   NavIconDocuments,
   NavIconLogo,
@@ -31,6 +32,7 @@ const navGroups: NavGroup[] = [
       { label: 'Overview', path: '/', icon: NavIconOverview },
       { label: 'New document', path: '/new', icon: NavIconNewDocument },
       { label: 'My documents', path: '/documents', icon: NavIconDocuments },
+      { label: 'Convert', path: '/convert', icon: NavIconConvert },
       { label: 'Queue', path: '/queue', icon: NavIconQueue },
     ],
   },

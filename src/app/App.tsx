@@ -11,6 +11,7 @@ import { Components } from '../pages/Components'
 import { Preferences } from '../pages/Preferences'
 import { CustomTemplateEditor } from '../pages/CustomTemplateEditor'
 import { ConversionQueue } from '../pages/ConversionQueue'
+import { Convert } from '../pages/Convert'
 import { useConversionQueueProcessor } from '../hooks/useConversionQueue'
 import { hydrateLocalStorageFromIdb, PERSIST_KEYS } from '../services/browserStore'
 
@@ -25,6 +26,7 @@ function AppShell() {
           <Route path="/" element={<Overview />} />
           <Route path="/new" element={<NewDocument />} />
           <Route path="/documents" element={<MyDocuments />} />
+          <Route path="/convert" element={<Convert />} />
           <Route path="/queue" element={<ConversionQueue />} />
           <Route path="/templates/new" element={<CustomTemplateEditor mode="create" />} />
           <Route path="/templates/:id/edit" element={<CustomTemplateEditor mode="edit" />} />

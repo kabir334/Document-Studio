@@ -58,6 +58,14 @@ export function NavIconPreferences({ className }: IconProps) {
   )
 }
 
+export function NavIconConvert({ className }: IconProps) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m6-9.75L16.5 3m0 0L12 7.5M16.5 3v13.5" />
+    </svg>
+  )
+}
+
 export function NavIconQueue({ className }: IconProps) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden>

@@ -45,8 +45,8 @@ export function ConversionQueue() {
             Conversion queue
           </h2>
           <p className="mt-1 max-w-2xl text-app-muted">
-            PDF and HTML exports run one at a time in the background so the rest of the app stays
-            usable. A toast appears when each job finishes or fails.
+            Studio PDF/HTML exports and uploaded Docx/PDF conversions run one at a time in the
+            background. A toast appears when each job finishes or fails.
           </p>
         </div>
         <button
@@ -66,10 +66,10 @@ export function ConversionQueue() {
         <div className="max-w-lg rounded-xl border border-dashed border-app bg-app-card p-8 text-center">
           <p className="text-sm text-app-muted">No conversions yet.</p>
           <Link
-            to="/new"
+            to="/convert"
             className="mt-4 inline-flex rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500"
           >
-            Create a document
+            Convert a file
           </Link>
         </div>
       ) : (
@@ -82,7 +82,9 @@ export function ConversionQueue() {
               <div className="min-w-0">
                 <p className="truncate font-medium text-app-heading">{job.title}</p>
                 <p className="mt-0.5 text-xs text-app-subtle">
-                  {job.kind.toUpperCase()} · {job.filename} ·{' '}
+                  {(job.target ?? job.kind).toUpperCase()}
+                  {job.source && job.source !== 'studio' ? ` from ${job.source.toUpperCase()}` : ''}{' '}
+                  · {job.downloadName ?? job.filename} ·{' '}
                   {new Date(job.createdAt).toLocaleString()}
                 </p>
                 {job.error && <p className="mt-1 text-xs text-red-400">{job.error}</p>}
